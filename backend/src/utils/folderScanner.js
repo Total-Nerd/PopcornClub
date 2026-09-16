@@ -12,6 +12,13 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 let isScanning = false;
 let lastScanTime = null;
 let currentProgress = 'Idle';
+let scanStats = {
+  totalFiles: 0,
+  processedFiles: 0,
+  addedFiles: 0,
+  currentFile: '',
+  currentFolder: ''
+};
 
 // Map to store active Chokidar watchers
 const activeWatchers = new Map();
@@ -427,7 +434,7 @@ async function processSingleFile(filePath, folderType, apiKey) {
 }
 
 // Perform full scan on a single folder
-async function scanFolder(folderRecord, apiKey) {
+async function scanFolder(folderRecord, apiKey, isBatch = false) {
   const { path: folderPath, type: folderType } = folderRecord;
   console.log(`[Folder Scanner] Scanning folder: ${folderPath} (${folderType})`);
 
@@ -442,12 +449,25 @@ async function scanFolder(folderRecord, apiKey) {
 
   console.log(`[Folder Scanner] Found ${videoFiles.length} video files in ${folderPath}`);
 
+  if (!isBatch) {
+    scanStats.totalFiles = videoFiles.length;
+    scanStats.processedFiles = 0;
+    scanStats.addedFiles = 0;
+  }
+  scanStats.currentFolder = folderPath;
+
   // Process all files on disk
   const processedPaths = new Set();
   let count = 0;
   let consecutiveErrors = 0;
   for (const filePath of videoFiles) {
-    currentProgress = `Scanning folder "${folderPath}": processing ${++count}/${videoFiles.length} (${path.basename(filePath)})`;
+    scanStats.processedFiles++;
+    scanStats.currentFile = path.basename(filePath);
+    scanStats.currentFolder = folderPath;
+    const currentNum = scanStats.processedFiles;
+    const totalNum = scanStats.totalFiles || videoFiles.length;
+    const pct = totalNum > 0 ? Math.min(100, Math.round((currentNum / totalNum) * 100)) : 0;
+    currentProgress = `Scanning "${path.basename(folderPath)}": ${currentNum} of ${totalNum} files (${pct}%) - ${path.basename(filePath)}`;
     
     // Check database to see if we already have it to avoid TMDB lookup and delay
     const existing = await prisma.localFile.findUnique({ where: { path: filePath } });
@@ -460,6 +480,7 @@ async function scanFolder(folderRecord, apiKey) {
       const res = await processSingleFile(filePath, folderType, apiKey);
       if (res) {
         processedPaths.add(filePath);
+        scanStats.addedFiles++;
         consecutiveErrors = 0;
       }
     } catch (err) {
@@ -526,12 +547,25 @@ async function scanAllFolders() {
     }
 
     const folders = await prisma.localFolder.findMany();
+    
+    // Count total files across all folders first for accurate progress
+    let totalAll = 0;
     for (const folder of folders) {
-      await scanFolder(folder, apiKey);
+      if (fs.existsSync(folder.path)) {
+        const files = (await getFilesInDirectory(folder.path)).filter(isVideoFile);
+        totalAll += files.length;
+      }
+    }
+    scanStats.totalFiles = totalAll;
+    scanStats.processedFiles = 0;
+    scanStats.addedFiles = 0;
+
+    for (const folder of folders) {
+      await scanFolder(folder, apiKey, true);
     }
 
     lastScanTime = new Date();
-    currentProgress = 'Idle';
+    currentProgress = `Scan complete: ${scanStats.processedFiles} files processed (${scanStats.addedFiles} added).`;
     console.log('[Folder Scanner] Scanning completed successfully.');
   } catch (err) {
     currentProgress = `Error: ${err.message}`;
@@ -560,10 +594,13 @@ async function scanSingleFolder(folderRecord) {
       return;
     }
 
-    await scanFolder(folderRecord, apiKey);
+    scanStats.totalFiles = 0;
+    scanStats.processedFiles = 0;
+    scanStats.addedFiles = 0;
+    await scanFolder(folderRecord, apiKey, false);
 
     lastScanTime = new Date();
-    currentProgress = 'Idle';
+    currentProgress = `Scan complete: ${scanStats.processedFiles} files processed (${scanStats.addedFiles} added).`;
     console.log(`[Folder Scanner] Scan of folder ${folderRecord.path} completed successfully.`);
   } catch (err) {
     currentProgress = `Error: ${err.message}`;
@@ -1045,6 +1082,14 @@ module.exports = {
   getStatus: () => ({
     isScanning,
     lastScanTime,
-    currentProgress
+    currentProgress,
+    totalFiles: scanStats.totalFiles,
+    processedFiles: scanStats.processedFiles,
+    addedFiles: scanStats.addedFiles,
+    currentFile: scanStats.currentFile,
+    currentFolder: scanStats.currentFolder,
+    percent: scanStats.totalFiles > 0 
+      ? Math.min(100, Math.round((scanStats.processedFiles / scanStats.totalFiles) * 100)) 
+      : 0
   })
 };
