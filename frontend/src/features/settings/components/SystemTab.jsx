@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   HardDrive, Play, FolderPlus, Folder, Key, 
-  Search, Trash2, FolderOpen, X, RefreshCw, ChevronRight, Check
+  Search, Trash2, FolderOpen, X, RefreshCw, ChevronRight, Check, Sparkles
 } from 'lucide-react';
 import { useModal } from '../../../context/ModalContext';
 import api from '../../../api';
@@ -14,7 +14,25 @@ const SystemTab = ({ user }) => {
   const [folderPath, setFolderPath] = useState('');
   const [folderType, setFolderType] = useState('movie');
   const [folderWatch, setFolderWatch] = useState(false);
-  const [scannerStatus, setScannerStatus] = useState({ isScanning: false, lastScanTime: null, currentProgress: 'Idle' });
+  const [scannerStatus, setScannerStatus] = useState({
+    isScanning: false,
+    lastScanTime: null,
+    currentProgress: 'Idle',
+    totalFiles: 0,
+    processedFiles: 0,
+    addedFiles: 0,
+    currentFile: '',
+    currentFolder: '',
+    percent: 0
+  });
+
+  const handleShowOnboarding = () => {
+    localStorage.removeItem('popcornclub_onboarding_dismissed');
+    localStorage.setItem('popcornclub_onboarding_collapsed', 'false');
+    window.dispatchEvent(new Event('popcornclub_reopen_onboarding'));
+    setMessage('Setup checklist opened in the bottom right corner.');
+    setIsError(false);
+  };
   const [isBrowserOpen, setIsBrowserOpen] = useState(false);
   const [browseCurrentPath, setBrowseCurrentPath] = useState('/');
   const [browseParentPath, setBrowseParentPath] = useState(null);
@@ -201,14 +219,26 @@ const SystemTab = ({ user }) => {
   return (
     <>
       <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-        <div>
-          <h2 style={{ fontSize: '1.25rem', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <HardDrive size={20} style={{ color: 'var(--accent)' }} />
-            <span>Library & Server Configuration</span>
-          </h2>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            Modify global PopcornClub connections, API keys, and monitor library folders.
-          </p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
+          <div>
+            <h2 style={{ fontSize: '1.25rem', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <HardDrive size={20} style={{ color: 'var(--accent)' }} />
+              <span>Library & Server Configuration</span>
+            </h2>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+              Modify global PopcornClub connections, API keys, and monitor library folders.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleShowOnboarding}
+            className="btn btn-secondary"
+            style={{ padding: '8px 14px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}
+            title="Open the setup onboarding tutorial and checklist"
+          >
+            <Sparkles size={14} style={{ color: '#c084fc' }} />
+            <span>Open Setup Checklist</span>
+          </button>
         </div>
 
         {/* Global TMDB API Key */}
@@ -271,7 +301,55 @@ const SystemTab = ({ user }) => {
                   {scannerStatus.lastScanTime ? new Date(scannerStatus.lastScanTime).toLocaleString() : 'Never'}
                 </span>
               </div>
-              {scannerStatus.currentProgress && scannerStatus.currentProgress !== 'Idle' && (
+
+              {/* Real-time Scan Progress Bar */}
+              {scannerStatus.isScanning && (
+                <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
+                    <span style={{ color: 'var(--accent)', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <RefreshCw size={13} className="spin" />
+                      <span>Scanning media files...</span>
+                    </span>
+                    <span style={{ fontWeight: '700', color: '#34d399' }}>
+                      {scannerStatus.percent || 0}%
+                    </span>
+                  </div>
+
+                  <div style={{
+                    width: '100%',
+                    height: '8px',
+                    background: 'rgba(255, 255, 255, 0.08)',
+                    borderRadius: '4px',
+                    overflow: 'hidden'
+                  }}>
+                    <div style={{
+                      height: '100%',
+                      width: `${scannerStatus.percent || 0}%`,
+                      background: 'linear-gradient(90deg, #8b5cf6 0%, #10b981 100%)',
+                      boxShadow: '0 0 10px rgba(16, 185, 129, 0.4)',
+                      transition: 'width 0.3s ease'
+                    }} />
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    <span>
+                      Files: <strong style={{ color: 'var(--text-main)' }}>{scannerStatus.processedFiles || 0}</strong> of {scannerStatus.totalFiles || '?'}
+                    </span>
+                    <span style={{ color: '#34d399', fontWeight: '500' }}>
+                      +{scannerStatus.addedFiles || 0} items added
+                    </span>
+                  </div>
+
+                  {scannerStatus.currentFile && (
+                    <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontStyle: 'italic', wordBreak: 'break-all' }}>
+                      Processing: {scannerStatus.currentFile}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Status text message when idle, complete or on errors */}
+              {(!scannerStatus.isScanning || !scannerStatus.totalFiles) && scannerStatus.currentProgress && scannerStatus.currentProgress !== 'Idle' && (
                 <div style={{
                   marginTop: '10px',
                   padding: '8px 12px',
@@ -289,6 +367,7 @@ const SystemTab = ({ user }) => {
                   {scannerStatus.currentProgress}
                 </div>
               )}
+
               <button
                 onClick={handleScanNow}
                 disabled={scannerStatus.isScanning}

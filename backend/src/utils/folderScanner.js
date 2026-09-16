@@ -572,6 +572,7 @@ async function scanAllFolders() {
     console.error('[Folder Scanner] Scan failed:', err);
   } finally {
     isScanning = false;
+    scanStats.currentFile = '';
   }
 }
 
@@ -594,7 +595,12 @@ async function scanSingleFolder(folderRecord) {
       return;
     }
 
-    scanStats.totalFiles = 0;
+    if (fs.existsSync(folderRecord.path)) {
+      const files = (await getFilesInDirectory(folderRecord.path)).filter(isVideoFile);
+      scanStats.totalFiles = files.length;
+    } else {
+      scanStats.totalFiles = 0;
+    }
     scanStats.processedFiles = 0;
     scanStats.addedFiles = 0;
     await scanFolder(folderRecord, apiKey, false);
@@ -607,7 +613,23 @@ async function scanSingleFolder(folderRecord) {
     console.error(`[Folder Scanner] Scan of folder ${folderRecord.path} failed:`, err);
   } finally {
     isScanning = false;
+    scanStats.currentFile = '';
   }
+}
+
+// Helper to trigger initial scan on setup if folders exist
+async function triggerInitialScanIfConfigured() {
+  try {
+    const folderCount = await prisma.localFolder.count();
+    if (folderCount > 0 && !isScanning) {
+      console.log('[Folder Scanner] Auto-triggering initial scan for configured folders...');
+      scanAllFolders().catch(err => console.error('[Folder Scanner] Initial scan error:', err));
+      return true;
+    }
+  } catch (err) {
+    console.error('[Folder Scanner] Failed to check folders for initial scan:', err.message);
+  }
+  return false;
 }
 
 // 12-Hour expiration cleanup job (runs periodically)
@@ -1074,6 +1096,7 @@ module.exports = {
   scanAllFolders,
   scanSingleFolder,
   initFolderScanner,
+  triggerInitialScanIfConfigured,
   startWatcher,
   stopWatcher,
   scanMediaItem,

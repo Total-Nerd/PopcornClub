@@ -4178,3 +4178,39 @@ select option {
   color: var(--success) !important;
   opacity: 1 !important;
 }
+
+/* Admin Onboarding Floating Widget */
+@keyframes admin-onboarding-pop {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.admin-onboarding-pill:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+.admin-onboarding-pill:active {
+  transform: translateY(0) scale(0.98);
+}
+
+@media (max-width: 768px) {
+  .admin-onboarding-card {
+    bottom: 84px !important;
+    right: 12px !important;
+    left: 12px !important;
+    width: auto !important;
+    max-height: calc(100vh - 160px) !important;
+  }
+  .admin-onboarding-pill {
+    bottom: 84px !important;
+    right: 16px !important;
+  }
+}
+

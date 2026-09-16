@@ -3,6 +3,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Users, ChevronRight } from 'lucide-react';
 import Sidebar from './Sidebar';
 import PlexSessionWidget from '../components/PlexSessionWidget';
+import AdminOnboardingChecklist from '../components/AdminOnboardingChecklist';
 import api from '../api';
 import { syncCalendarOffline } from '../utils/pwaHelper';
 import { useCalendarStore } from '../features/calendar/store/useCalendarStore';
@@ -122,6 +123,7 @@ const MainLayout = () => {
         </div>
       </main>
       <PlexSessionWidget />
+      <AdminOnboardingChecklist />
     </div>
   );
 };

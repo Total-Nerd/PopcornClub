@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const prisma = require('../prismaClient');
 const { authenticateToken } = require('../middleware/auth');
+const { triggerInitialScanIfConfigured } = require('../utils/folderScanner');
 
 const router = express.Router();
 
@@ -106,6 +107,11 @@ router.post('/setup', async (req, res) => {
   } catch (err) {
     console.error('[Auth /setup] Failed to backfill media collection for admin:', err.message);
   }
+
+  // Auto-trigger initial scan for configured folders if present
+  triggerInitialScanIfConfigured().catch(err => {
+    console.error('[Auth /setup] Failed to auto-trigger initial scan:', err.message);
+  });
 
   const token = jwt.sign(
     { id: user.id, username: user.username, role: user.role },
