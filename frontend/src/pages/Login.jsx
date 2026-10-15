@@ -44,7 +44,11 @@ const Login = () => {
         setStep('setup-password');
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Account not found. Please check your credentials.');
+      if (!err.response) {
+        setError('Network error: Unable to connect to server. Please check your network connection.');
+      } else {
+        setError(err.response?.data?.error || 'Account not found. Please check your credentials.');
+      }
     } finally {
       setLoading(false);
     }
@@ -62,7 +66,11 @@ const Login = () => {
     try {
       await login(usernameOrEmail, password);
     } catch (err) {
-      setError(err.response?.data?.error || 'Authentication failed');
+      if (!err.response) {
+        setError('Network error: Unable to connect to server. Please check your network connection.');
+      } else {
+        setError(err.response?.data?.error || 'Authentication failed');
+      }
     } finally {
       setLoading(false);
     }
@@ -88,7 +96,11 @@ const Login = () => {
         setUser(userRes.data);
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to complete password setup');
+      if (!err.response) {
+        setError('Network error: Unable to connect to server. Please check your network connection.');
+      } else {
+        setError(err.response?.data?.error || 'Failed to complete password setup');
+      }
     } finally {
       setLoading(false);
     }
@@ -101,7 +113,11 @@ const Login = () => {
     try {
       await setup(setupUsername, setupPassword);
     } catch (err) {
-      setError(err.response?.data?.error || 'Setup failed');
+      if (!err.response) {
+        setError('Network error: Unable to connect to server. Please check your network connection.');
+      } else {
+        setError(err.response?.data?.error || 'Setup failed');
+      }
     } finally {
       setLoading(false);
     }
