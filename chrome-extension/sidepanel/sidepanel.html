@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PopcornClub</title>
+  <link rel="stylesheet" href="../shared/theme.css" />
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <header class="sp-header">
+    <div class="sp-brand">
+      <img src="../icons/icon-48.png" alt="PopcornClub" class="sp-logo" width="24" height="24" />
+      <h1 class="sp-title">PopcornClub</h1>
+    </div>
+    <div class="sp-header-actions">
+      <button id="sp-rules-btn" type="button" class="sp-icon-btn" title="Configure LinkFinder Rules">
+        ⚙️ Rules
+      </button>
+      <button id="sp-refresh-btn" type="button" class="sp-icon-btn" title="Refresh">
+        ↻
+      </button>
+    </div>
+  </header>
+
+  <nav class="sp-nav" aria-label="Views">
+    <div class="sp-view-tabs" role="tablist">
+      <button
+        id="tab-recent-btn"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        class="sp-view-tab sp-view-tab--active"
+        data-view="recent"
+      >
+        <span>Past 7 Days</span>
+        <span id="tab-recent-count" class="sp-tab-pill">0</span>
+      </button>
+      <button
+        id="tab-requested-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        class="sp-view-tab"
+        data-view="requested"
+      >
+        <span>Requested</span>
+        <span id="tab-requested-count" class="sp-tab-pill">0</span>
+      </button>
+      <button
+        id="tab-links-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        class="sp-view-tab"
+        data-view="links"
+      >
+        <span>Links</span>
+        <span id="tab-links-count" class="sp-tab-pill">0</span>
+      </button>
+    </div>
+
+    <!-- Toolbar for "Past 7 Days" & "Requested" tabs -->
+    <div id="sp-collect-controls" class="sp-toolbar">
+      <div class="sp-filter-pills" role="group" aria-label="Media type filter">
+        <button type="button" class="sp-filter-pill sp-filter-pill--active" data-filter="all">All</button>
+        <button type="button" class="sp-filter-pill" data-filter="tv">TV</button>
+        <button type="button" class="sp-filter-pill" data-filter="movie">Movies</button>
+      </div>
+
+      <label class="sp-checkbox-label" for="sp-autosubmit-toggle" title="Automatically submit the webpage search form after filling">
+        <input id="sp-autosubmit-toggle" type="checkbox" />
+        <span>Auto-submit</span>
+      </label>
+    </div>
+
+    <!-- Toolbar for "Links" tab -->
+    <div id="sp-links-controls" class="sp-toolbar-stack" hidden>
+      <div class="sp-toolbar">
+        <div class="lf-site-status">
+          <span class="lf-status-dot" id="lf-status-dot"></span>
+          <span class="lf-host-text" id="lf-current-host">Scanning page…</span>
+        </div>
+        <div class="sp-toolbar-right">
+          <button id="lf-toggle-filters-btn" type="button" class="sp-filter-pill" title="Filter links by resolution, codec, HDR, etc.">
+            <span>Filters</span>
+            <span id="lf-active-filter-dot" class="lf-filter-dot" hidden></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Quality Filter Panel -->
+      <div id="lf-filter-panel" class="lf-filter-panel" hidden>
+        <div class="lf-filter-header">
+          <span class="lf-filter-title">Quality Filters</span>
+          <button id="lf-reset-filters-btn" type="button" class="lf-reset-btn">Reset</button>
+        </div>
+
+        <div class="lf-filter-group">
+          <span class="lf-filter-label">Resolution</span>
+          <div class="lf-chip-row" id="lf-res-chips">
+            <button type="button" class="lf-chip active" data-filter-group="res" data-filter-val="4k">4K / 2160p</button>
+            <button type="button" class="lf-chip active" data-filter-group="res" data-filter-val="1080p">1080p</button>
+            <button type="button" class="lf-chip active" data-filter-group="res" data-filter-val="720p">720p</button>
+            <button type="button" class="lf-chip active" data-filter-group="res" data-filter-val="sd">480p / SD</button>
+          </div>
+        </div>
+
+        <div class="lf-filter-group">
+          <span class="lf-filter-label">Video Codec</span>
+          <div class="lf-chip-row" id="lf-codec-chips">
+            <button type="button" class="lf-chip active" data-filter-group="codec" data-filter-val="x265">x265 / HEVC</button>
+            <button type="button" class="lf-chip active" data-filter-group="codec" data-filter-val="x264">x264</button>
+            <button type="button" class="lf-chip active" data-filter-group="codec" data-filter-val="other">Other</button>
+          </div>
+        </div>
+
+        <div class="lf-filter-group">
+          <span class="lf-filter-label">Preferences</span>
+          <div class="lf-chip-row">
+            <button type="button" class="lf-chip lf-chip--toggle" id="lf-filter-10bit">10-bit Only</button>
+            <button type="button" class="lf-chip lf-chip--toggle" id="lf-filter-hdr">HDR Only</button>
+            <button type="button" class="lf-chip lf-chip--toggle" id="lf-filter-hide-archives">Hide .rar / .zip</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div id="sp-toast" class="sp-toast" hidden role="status" aria-live="polite"></div>
+
+  <main class="sp-main" id="sp-main">
+    <!-- Past 7 Days / Requested Views -->
+    <div id="sp-collect-view">
+      <div id="sp-loading" class="sp-state-card">
+        <div class="sp-spinner"></div>
+        <p class="sp-state-title" id="sp-loading-title">Loading items…</p>
+        <p class="sp-state-desc" id="sp-loading-desc">Checking your PopcornClub server.</p>
+      </div>
+
+      <div id="sp-disconnected" class="sp-state-card" hidden>
+        <p class="sp-state-title">Not Connected</p>
+        <p class="sp-state-desc">
+          Click the PopcornClub toolbar icon in Chrome to sign in to your PopcornClub server first.
+        </p>
+      </div>
+
+      <div id="sp-empty" class="sp-state-card" hidden>
+        <p class="sp-state-title">All Caught Up!</p>
+        <p class="sp-state-desc" id="sp-empty-desc">
+          No items match your current filter.
+        </p>
+      </div>
+
+      <div id="sp-list" class="sp-list" hidden></div>
+    </div>
+
+    <!-- LinkFinder View -->
+    <div id="sp-links-view" hidden>
+      <div id="lf-results-header" class="lf-results-header" hidden>
+        <span id="lf-found-count" class="lf-found-count">0 links found</span>
+        <button id="lf-copy-all-btn" type="button" class="sp-btn sp-btn--secondary sp-btn--sm" hidden>
+          Copy All Links
+        </button>
+      </div>
+
+      <div id="lf-empty-state" class="sp-state-card">
+        <p class="sp-state-title" id="lf-empty-title">No Links Found</p>
+        <p class="sp-state-desc" id="lf-empty-desc">
+          Open a release page to automatically extract download links.
+        </p>
+        <div class="lf-empty-actions">
+          <button id="lf-empty-rules-btn" type="button" class="sp-btn sp-btn--secondary sp-btn--sm">
+            Configure Link Rules
+          </button>
+        </div>
+      </div>
+
+      <div id="lf-links-list" class="lf-links-list" hidden></div>
+    </div>
+  </main>
+
+  <script src="../shared/theme.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

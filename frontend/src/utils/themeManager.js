@@ -232,6 +232,25 @@ export function applyTheme(themeName, baseId, accentId) {
   if (themeName !== 'colourful') {
     document.body.style.background = '';
   }
+
+  syncThemeToServer(themeName, baseObj?.id || baseId, accentObj?.id || accentId);
+}
+
+function syncThemeToServer(themeName, baseId, accentId) {
+  try {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    fetch('/api/extension/theme', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ theme: themeName, baseId, accentId })
+    }).catch(() => {});
+  } catch (err) {
+    // Ignore background theme sync errors
+  }
 }
 
 /**

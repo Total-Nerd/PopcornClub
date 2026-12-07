@@ -32,6 +32,7 @@ const requestsRoutes = require('./routes/requests');
 const commentsRoutes = require('./routes/comments');
 const reactionsRoutes = require('./routes/reactions');
 const socialRoutes = require('./routes/social');
+const extensionRoutes = require('./routes/extension');
 const { initFolderScanner } = require('./utils/folderScanner');
 const { seedWatchHistoryLogs, backfillMediaGenres, cleanupDuplicateWatchLogs } = require('./utils/historyMigration');
 
@@ -59,6 +60,7 @@ app.use('/api/watch-together', authenticateToken, watchTogetherRoutes);
 app.use('/api/comments', authenticateToken, commentsRoutes);
 app.use('/api/reactions', authenticateToken, reactionsRoutes);
 app.use('/api/social', authenticateToken, socialRoutes);
+app.use('/api/extension', extensionRoutes);
 
 const plexRoutes = require('./routes/plex');
 const http = require('http');

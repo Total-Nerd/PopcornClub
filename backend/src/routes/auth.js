@@ -8,6 +8,20 @@ const { triggerInitialScanIfConfigured } = require('../utils/folderScanner');
 
 const router = express.Router();
 
+const JWT_SECRET = process.env.JWT_SECRET || 'supersecretkey_change_in_production';
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '90d';
+
+/**
+ * Signs a session JWT for an authenticated user.
+ */
+function signAuthToken(user) {
+  return jwt.sign(
+    { id: user.id, username: user.username, role: user.role },
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN }
+  );
+}
+
 router.get('/status', async (req, res) => {
   const userCount = await prisma.user.count();
   if (userCount === 0) {
@@ -113,11 +127,7 @@ router.post('/setup', async (req, res) => {
     console.error('[Auth /setup] Failed to auto-trigger initial scan:', err.message);
   });
 
-  const token = jwt.sign(
-    { id: user.id, username: user.username, role: user.role },
-    process.env.JWT_SECRET || 'supersecretkey_change_in_production',
-    { expiresIn: '7d' }
-  );
+  const token = signAuthToken(user);
 
   res.json({
     token,
@@ -181,11 +191,7 @@ router.post('/complete-setup', async (req, res) => {
     data: { passwordHash }
   });
 
-  const token = jwt.sign(
-    { id: updatedUser.id, username: updatedUser.username, role: updatedUser.role },
-    process.env.JWT_SECRET || 'supersecretkey_change_in_production',
-    { expiresIn: '7d' }
-  );
+  const token = signAuthToken(updatedUser);
 
   res.json({
     token,
@@ -223,11 +229,7 @@ router.post('/login', async (req, res) => {
   const validPassword = await bcrypt.compare(password, user.passwordHash);
   if (!validPassword) return res.status(400).json({ error: 'Invalid credentials' });
 
-  const token = jwt.sign(
-    { id: user.id, username: user.username, role: user.role },
-    process.env.JWT_SECRET || 'supersecretkey_change_in_production',
-    { expiresIn: '7d' }
-  );
+  const token = signAuthToken(user);
 
   res.json({
     token,

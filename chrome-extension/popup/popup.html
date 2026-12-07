@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PopcornClub Companion</title>
+  <link rel="stylesheet" href="../shared/theme.css" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="../icons/icon-48.png" alt="PopcornClub" class="brand-logo" width="28" height="28" />
+      <div>
+        <h1 class="brand-title">PopcornClub</h1>
+        <p class="brand-subtitle">Browser Companion</p>
+      </div>
+    </div>
+    <span id="connection-pill" class="status-pill status-pill--disconnected">Disconnected</span>
+  </header>
+
+  <main class="main-content">
+    <div id="alert-box" class="alert-box" hidden role="alert"></div>
+
+    <!-- Login / Server Setup View -->
+    <section id="login-view" class="view-section">
+      <p class="section-desc">
+        Connect to your PopcornClub server to automatically label Collected, Watched, and Requested movies &amp; shows on <strong>best-movies.info</strong>, <strong>IMDb</strong>, and <strong>TMDB</strong>.
+      </p>
+
+      <form id="login-form" class="form" novalidate>
+        <div class="field">
+          <label for="server-url">PopcornClub Server URL</label>
+          <input
+            id="server-url"
+            name="serverUrl"
+            type="url"
+            placeholder="https://popcorn.example.com or http://localhost:8082"
+            required
+            autocomplete="url"
+          />
+        </div>
+
+        <div class="field">
+          <label for="username">Username or Email</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            placeholder="Enter your username"
+            required
+            autocomplete="username"
+          />
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            placeholder="Enter your password"
+            required
+            autocomplete="current-password"
+          />
+        </div>
+
+        <button id="login-btn" type="submit" class="btn btn-primary btn-full">
+          Connect &amp; Sync Library
+        </button>
+      </form>
+    </section>
+
+    <!-- Connected Dashboard View -->
+    <section id="connected-view" class="view-section" hidden>
+      <div class="server-card">
+        <div class="server-card-info">
+          <div class="server-user" id="connected-user">Signed in</div>
+          <a id="connected-server-link" href="#" target="_blank" rel="noopener noreferrer" class="server-url">
+            https://...
+          </a>
+        </div>
+        <button id="sync-btn" type="button" class="btn btn-secondary btn-sm" title="Refresh library from server">
+          Sync Now
+        </button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card stat-card--collected">
+          <span class="stat-value" id="stat-collected">0</span>
+          <span class="stat-label">Collected</span>
+        </div>
+        <div class="stat-card stat-card--watched">
+          <span class="stat-value" id="stat-watched">0</span>
+          <span class="stat-label">Watched</span>
+        </div>
+        <div class="stat-card stat-card--requested">
+          <span class="stat-value" id="stat-requested">0</span>
+          <span class="stat-label">Requested</span>
+        </div>
+      </div>
+
+      <button id="open-sidepanel-btn" type="button" class="btn btn-sidepanel btn-full">
+        <span>Open Side Panel</span>
+        <span class="btn-sidepanel-badge">➔</span>
+      </button>
+
+      <div class="settings-card">
+        <h2 class="settings-title">Label Display Settings</h2>
+
+        <label class="toggle-row" for="toggle-enabled">
+          <span class="toggle-text">Enable labels on supported sites</span>
+          <input id="toggle-enabled" type="checkbox" checked />
+        </label>
+
+        <label class="toggle-row" for="toggle-collected">
+          <span class="toggle-text">
+            <span class="dot dot--collected"></span>
+            Show "Collected" label
+          </span>
+          <input id="toggle-collected" type="checkbox" checked />
+        </label>
+
+        <label class="toggle-row" for="toggle-watched">
+          <span class="toggle-text">
+            <span class="dot dot--watched"></span>
+            Show "Watched" label
+          </span>
+          <input id="toggle-watched" type="checkbox" checked />
+        </label>
+
+        <label class="toggle-row" for="toggle-requested">
+          <span class="toggle-text">
+            <span class="dot dot--requested"></span>
+            Show "Requested" label
+          </span>
+          <input id="toggle-requested" type="checkbox" checked />
+        </label>
+      </div>
+
+      <div class="settings-card">
+        <div class="settings-header-row">
+          <h2 class="settings-title">PopcornClub Theme</h2>
+          <span id="theme-summary-badge" class="theme-summary-badge">Dark • Slate • Blue</span>
+        </div>
+
+        <div class="theme-select-grid">
+          <div class="theme-select-col">
+            <label for="theme-mode-select">Mode</label>
+            <select id="theme-mode-select">
+              <option value="dark">Dark Mode</option>
+              <option value="light">Light Mode</option>
+              <option value="oled">OLED Black</option>
+              <option value="colourful">Colourful</option>
+              <option value="retro">Retro CRT</option>
+            </select>
+          </div>
+          <div class="theme-select-col">
+            <label for="theme-base-select">Base</label>
+            <select id="theme-base-select"></select>
+          </div>
+          <div class="theme-select-col">
+            <label for="theme-accent-select">Accent</label>
+            <select id="theme-accent-select"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-row">
+        <span id="last-synced-text" class="last-synced">Never synced</span>
+        <div style="display: flex; gap: 6px;">
+          <button id="options-btn" type="button" class="btn btn-secondary btn-sm" title="Configure LinkFinder rules and settings">
+            Link Rules
+          </button>
+          <button id="debug-btn" type="button" class="btn btn-secondary btn-sm" title="Copy current page detection info to clipboard">
+            Debug
+          </button>
+          <button id="logout-btn" type="button" class="btn btn-danger-ghost btn-sm">
+            Disconnect
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../shared/theme.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

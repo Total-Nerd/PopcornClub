@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PopcornClub — LinkFinder Rules &amp; Settings</title>
+  <link rel="stylesheet" href="../shared/theme.css" />
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <div class="logo">
+        <img src="../icons/icon-48.png" alt="PopcornClub" class="logo-img" width="38" height="38" />
+        <div>
+          <h1>PopcornClub LinkFinder Configuration</h1>
+          <p class="subtitle">Manage automatic link detection rules</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="presetRulesBtn" type="button" class="btn secondary-btn" title="Add default rule for common media files (.mkv, .mp4, .rar, etc.)">
+          + Load Media Presets
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="card fallback-card">
+        <div class="fallback-row">
+          <div>
+            <h2>Smart Media Link Auto-Detection</h2>
+            <p class="section-desc" style="margin-bottom: 0;">
+              Automatically detect direct media links (<code>.mkv</code>, <code>.mp4</code>, <code>.avi</code>, <code>.rar</code>, <code>.zip</code>, <code>.7z</code>) and common file-host links when no custom rule matches the current website.
+            </p>
+          </div>
+          <label class="switch-label" for="smartFallbackToggle">
+            <input type="checkbox" id="smartFallbackToggle" checked />
+            <span>Enabled</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="card form-section">
+        <h2 id="formTitle">Add New Link Rule</h2>
+        <form id="ruleForm">
+          <input type="hidden" id="ruleId" value="" />
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="targetSite">Target Website (Where you browse)</label>
+              <input
+                type="text"
+                id="targetSite"
+                placeholder="e.g. best-movies.info (Leave blank for ANY site)"
+              />
+              <small>The extension will activate this rule when the current tab URL contains this text.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="linkDomain">Link Domain / Host (What to extract)</label>
+              <input
+                type="text"
+                id="linkDomain"
+                placeholder="e.g. rapidgator.net, 1fichier.com, or http"
+                required
+              />
+              <small>Extracted links must contain this domain or host text (use <code>http</code> to match any domain).</small>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="includeAny">Include ANY of these words (OR)</label>
+              <input
+                type="text"
+                id="includeAny"
+                placeholder="e.g. 1080p, 720p, 2160p, .mkv, .mp4, .rar"
+              />
+              <small>Comma-separated. If specified, the link must match at least ONE of these terms.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="includeAll">Include ALL of these words (AND)</label>
+              <input
+                type="text"
+                id="includeAll"
+                placeholder="e.g. x265, BluRay"
+              />
+              <small>Comma-separated. If specified, the link must match EVERY ONE of these terms.</small>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn primary-btn" id="saveBtn">Save Rule</button>
+            <button type="button" class="btn secondary-btn hidden" id="cancelEditBtn">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card rules-section">
+        <div class="section-header">
+          <h2>Configured Link Rules</h2>
+          <span class="badge" id="ruleCount">0 rules</span>
+        </div>
+        <p class="section-desc">
+          These rules determine which download links are extracted and parsed in the Side Panel.
+        </p>
+
+        <div id="rulesList" class="rules-list">
+          <div class="empty-state">No custom rules configured yet. Add one above or click "+ Load Media Presets"!</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../shared/theme.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
