@@ -22,23 +22,21 @@ const HistoryBulkActions = () => {
   };
 
   return (
-    <div style={{
-      position: 'fixed',
-      bottom: '24px',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      zIndex: 999,
-      background: 'rgba(20, 24, 33, 0.94)',
-      backdropFilter: 'blur(16px)',
-      WebkitBackdropFilter: 'blur(16px)',
-      border: '1px solid rgba(255, 255, 255, 0.15)',
-      borderRadius: '16px',
-      padding: '12px 24px',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '16px',
-      boxShadow: '0 12px 32px rgba(0, 0, 0, 0.6)'
-    }}>
+    <div
+      className="history-bulk-actions"
+      style={{
+        background: 'rgba(20, 24, 33, 0.94)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+        border: '1px solid rgba(255, 255, 255, 0.15)',
+        borderRadius: '16px',
+        padding: '12px 24px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '16px',
+        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.6)'
+      }}
+    >
       <span style={{ fontWeight: '600', fontSize: '0.92rem', color: 'var(--text-main)' }}>
         {selectedLogIds.length} item{selectedLogIds.length > 1 ? 's' : ''} selected
       </span>

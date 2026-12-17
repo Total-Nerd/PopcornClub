@@ -20,6 +20,7 @@ import PersonDetails from './pages/PersonDetails';
 import WatchHistory from './pages/WatchHistory';
 import WatchTogetherPage from './pages/WatchTogetherPage';
 import ScrollToTop from './components/ScrollToTop';
+import FestiveEffects from './components/FestiveEffects';
 import Conflicts from './pages/Conflicts';
 import StatsPage from './pages/StatsPage';
 import RequestsPage from './pages/RequestsPage';
@@ -104,6 +105,7 @@ function App() {
   return (
     <AuthProvider>
       <ModalProvider>
+        <FestiveEffects />
         <Router>
           <ScrollToTop />
           <AppRoutes />

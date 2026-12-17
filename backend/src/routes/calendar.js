@@ -4,6 +4,7 @@ const prisma = require('../prismaClient');
 const { authenticateToken } = require('../middleware/auth');
 const { fetchTMDB } = require('../utils/tmdb');
 const { healMediaRecordIfMissingDetails } = require('../services/mediaService');
+const { resolveWatchRegion, getBulkMovieWatchInfoMap } = require('../utils/watchAvailability');
 
 const { getAiringDateTime } = require('../utils/airtime');
 
@@ -62,6 +63,7 @@ router.get('/', async (req, res) => {
     if (!tmdbApiKey) {
       return res.status(400).json({ error: 'TMDB API Key is not configured' });
     }
+    const watchRegion = await resolveWatchRegion(req.user.id, systemSettings);
 
     // 1. Get all media from database that are either collected or in a list
     const mediaList = await prisma.media.findMany({
@@ -173,7 +175,26 @@ router.get('/', async (req, res) => {
       }
     }, 3);
 
-    // 3. Sort events chronologically by airDateTime or airDate
+    // 3. Attach watch availability info (cinema vs streamer) to movie calendar events
+    const calendarMovieTmdbIds = events
+      .filter((ev) => ev.type === 'movie' && ev.tmdbId)
+      .map((ev) => ev.tmdbId);
+
+    if (calendarMovieTmdbIds.length > 0) {
+      const watchInfoMap = await getBulkMovieWatchInfoMap(
+        calendarMovieTmdbIds,
+        tmdbApiKey,
+        watchRegion,
+        { isCalendar: true }
+      );
+      for (const ev of events) {
+        if (ev.type === 'movie') {
+          ev.watchInfo = watchInfoMap.get(ev.tmdbId) || null;
+        }
+      }
+    }
+
+    // 4. Sort events chronologically by airDateTime or airDate
     events.sort((a, b) => {
       const timeA = a.airDateTime ? new Date(a.airDateTime) : new Date(a.airDate);
       const timeB = b.airDateTime ? new Date(b.airDateTime) : new Date(b.airDate);

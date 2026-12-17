@@ -37,13 +37,17 @@ const upload = multer({
 
 // Update Profile settings (name, email, avatar, password, plex/trakt details)
 router.put('/profile', upload.single('avatar'), async (req, res) => {
-  const { name, email, password, plexUser, traktUsername, traktClientId, showSpoilers } = req.body;
+  const { name, email, password, plexUser, traktUsername, traktClientId, showSpoilers, watchRegion } = req.body;
   
     const updateData = {};
     if (name !== undefined) updateData.name = name;
     if (email !== undefined) updateData.email = email;
     if (plexUser !== undefined) updateData.plexUser = plexUser;
     if (showSpoilers !== undefined) updateData.showSpoilers = showSpoilers === 'true' || showSpoilers === true;
+    if (watchRegion !== undefined) {
+      const cleanedRegion = String(watchRegion).trim().toUpperCase();
+      updateData.watchRegion = /^[A-Z]{2}$/.test(cleanedRegion) ? cleanedRegion : null;
+    }
     if (req.user.role !== 'admin') {
       if (traktUsername !== undefined) updateData.traktUsername = traktUsername;
       if (traktClientId !== undefined) updateData.traktClientId = traktClientId;
@@ -91,13 +95,15 @@ router.put('/profile', upload.single('avatar'), async (req, res) => {
         }
       }
 
-      if (!systemSettings && req.user.role === 'admin') {
+      if (!systemSettings) {
         systemSettings = await prisma.systemSettings.findFirst();
       }
       
+      const systemWatchRegion = systemSettings?.watchRegion || 'GB';
       res.json({
         success: true,
         user: {
+          id: updatedUser.id,
           username: updatedUser.username,
           role: updatedUser.role,
           name: updatedUser.name,
@@ -106,6 +112,10 @@ router.put('/profile', upload.single('avatar'), async (req, res) => {
           plexUser: updatedUser.plexUser,
           plexWebhookToken: updatedUser.plexWebhookToken,
           plexLastWebhookAt: updatedUser.plexLastWebhookAt,
+          showSpoilers: updatedUser.showSpoilers,
+          watchRegion: updatedUser.watchRegion || null,
+          systemWatchRegion,
+          effectiveWatchRegion: updatedUser.watchRegion || systemWatchRegion,
           traktUsername: req.user.role === 'admin' ? (systemSettings?.traktUsername || '') : updatedUser.traktUsername,
           traktClientId: req.user.role === 'admin' ? (systemSettings?.traktClientId || '') : updatedUser.traktClientId
         }
@@ -128,6 +138,7 @@ router.get('/system', async (req, res) => {
     const isFromEnv = !!envApiKey && (!systemSettings?.tmdbApiKey || systemSettings?.tmdbApiKey === envApiKey);
     res.json({
       tmdbApiKey,
+      watchRegion: systemSettings?.watchRegion || 'GB',
       isFromEnv
     });
   } catch (err) {
@@ -140,14 +151,27 @@ router.put('/system', async (req, res) => {
   if (req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Only admins can modify system settings' });
   }
-  const { tmdbApiKey } = req.body;
+  const { tmdbApiKey, watchRegion } = req.body;
+  const normalizedRegion = watchRegion && /^[A-Z]{2}$/.test(String(watchRegion).trim().toUpperCase())
+    ? String(watchRegion).trim().toUpperCase()
+    : undefined;
   try {
+    const updatePayload = {
+      tmdbApiKey: tmdbApiKey !== undefined ? (tmdbApiKey || process.env.TMDB_API_KEY || null) : undefined,
+      ...(normalizedRegion ? { watchRegion: normalizedRegion } : {})
+    };
+    Object.keys(updatePayload).forEach(k => updatePayload[k] === undefined && delete updatePayload[k]);
+
     const updated = await prisma.systemSettings.upsert({
       where: { id: 1 },
-      update: { tmdbApiKey: tmdbApiKey || process.env.TMDB_API_KEY || null },
-      create: { id: 1, tmdbApiKey: tmdbApiKey || process.env.TMDB_API_KEY || null }
+      update: updatePayload,
+      create: {
+        id: 1,
+        tmdbApiKey: tmdbApiKey || process.env.TMDB_API_KEY || null,
+        watchRegion: normalizedRegion || 'GB'
+      }
     });
-    res.json({ success: true, tmdbApiKey: updated.tmdbApiKey });
+    res.json({ success: true, tmdbApiKey: updated.tmdbApiKey, watchRegion: updated.watchRegion });
   } catch (err) {
     res.status(500).json({ error: 'Failed to update system settings' });
   }

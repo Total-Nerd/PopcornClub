@@ -14,6 +14,7 @@ import CalendarControls from '../features/calendar/components/CalendarControls';
 import EventPopover from '../features/calendar/components/EventPopover';
 import SwipeableEventCard from '../features/calendar/components/SwipeableEventCard';
 import DesktopEventCard from '../features/calendar/components/DesktopEventCard';
+import MovieWatchBadge from '../components/MovieWatchBadge';
 import { copyToClipboard } from '../utils/clipboard';
 
 const CalendarView = () => {
@@ -468,6 +469,9 @@ const CalendarView = () => {
                                 textOverflow: 'ellipsis'
                               }}
                             >
+                              {ev.type === 'movie' && ev.watchInfo && (
+                                <MovieWatchBadge watchInfo={ev.watchInfo} variant="calendar-pill" />
+                              )}
                               <span 
                                 style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}
                                 onClick={(e) => {

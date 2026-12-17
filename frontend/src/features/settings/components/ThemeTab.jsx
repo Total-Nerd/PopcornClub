@@ -1,11 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { Palette, Sliders, CheckCircle2, Check, Sparkles, HardDrive, RefreshCw, Download } from 'lucide-react';
+import { Palette, Sliders, CheckCircle2, Check, Sparkles, HardDrive, RefreshCw, Download, Snowflake } from 'lucide-react';
 import { THEME_CONFIGS, getStoredThemeConfig, saveThemeConfig } from '../../../utils/themeManager';
+import {
+  DEFAULT_FESTIVE_INTENSITY,
+  SEASONAL_EFFECTS,
+  getActiveFestiveEffect,
+  getFestiveEffectsIntensity,
+  getFestiveEffectsMode,
+  setFestiveEffectsIntensity,
+  setFestiveEffectsMode,
+  triggerFestiveBurst,
+} from '../../../utils/festiveEffects';
 import { syncCalendarOffline, getCachedEventsCount, registerInstallListener, triggerInstallPrompt } from '../../../utils/pwaHelper';
 import api from '../../../api';
 
 const ThemeTab = () => {
   const [themeConfig, setThemeConfig] = useState(() => getStoredThemeConfig());
+  const [festiveMode, setFestiveMode] = useState(() => getFestiveEffectsMode());
+  const [festiveIntensity, setFestiveIntensity] = useState(() => getFestiveEffectsIntensity());
+  const [motionPermissionState, setMotionPermissionState] = useState(() =>
+    typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'
+      ? 'prompt'
+      : 'not-required'
+  );
+  const scheduledFestiveEffect = getActiveFestiveEffect();
+  const selectedFestiveEffect = SEASONAL_EFFECTS.find((e) => e.id === festiveMode) || null;
+  const isAnyEffectActive =
+    festiveMode !== 'off' &&
+    (festiveMode === 'auto' ? Boolean(scheduledFestiveEffect) : Boolean(selectedFestiveEffect));
   const [isInstallable, setIsInstallable] = useState(false);
   const [cachedCount, setCachedCount] = useState(0);
   const [lastSyncTime, setLastSyncTime] = useState(localStorage.getItem('pwa_last_sync_time'));
@@ -53,6 +75,29 @@ const ThemeTab = () => {
       saveThemeConfig(updated.theme, updated.baseId, updated.accentId);
       return updated;
     });
+  };
+
+  const handleFestiveModeChange = (nextMode) => {
+    setFestiveMode(nextMode);
+    setFestiveEffectsMode(nextMode);
+  };
+
+  const handleFestiveIntensityChange = (nextIntensity) => {
+    const parsed = Number(nextIntensity);
+    setFestiveIntensity(parsed);
+    setFestiveEffectsIntensity(parsed);
+  };
+
+  const handleRequestMotionPermission = async () => {
+    try {
+      const result = await DeviceMotionEvent.requestPermission();
+      setMotionPermissionState(result);
+      if (result === 'granted') {
+        triggerFestiveBurst();
+      }
+    } catch {
+      setMotionPermissionState('denied');
+    }
   };
 
   const handleOfflineSync = async () => {
@@ -318,6 +363,91 @@ const ThemeTab = () => {
             }}>
               Sample Input Field
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Seasonal & Festive Effects */}
+      <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '24px' }}>
+        <h3 style={{ fontSize: '0.95rem', fontWeight: '600', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Snowflake size={16} style={{ color: 'var(--accent)' }} />
+          <span>Seasonal & Festive Effects</span>
+        </h3>
+        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: '1.5', marginBottom: '16px' }}>
+          Automatically show subtle seasonal effects based on the time of year (New Year&apos;s fireworks, February hearts, April cherry blossoms, October Halloween pumpkins, November autumn leaves, and December snowfall).
+        </p>
+
+        <div className="input-group" style={{ marginBottom: 0 }}>
+          <label htmlFor="festive-effect-select">Festive Effect Mode</label>
+          <select
+            id="festive-effect-select"
+            className="input-field"
+            value={festiveMode}
+            onChange={(e) => handleFestiveModeChange(e.target.value)}
+            style={{ cursor: 'pointer', fontWeight: '500' }}
+          >
+            <option value="auto">
+              {`Auto (Seasonal — ${scheduledFestiveEffect ? scheduledFestiveEffect.name : 'None scheduled'})`}
+            </option>
+            <option value="off">Off (Disabled)</option>
+            <optgroup label="Choose Specific Effect">
+              {SEASONAL_EFFECTS.map((effect) => (
+                <option key={effect.id} value={effect.id}>
+                  {effect.name}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+            {festiveMode === 'off'
+              ? 'Festive effects are turned off.'
+              : festiveMode === 'auto'
+                ? (scheduledFestiveEffect
+                  ? `Active now: ${scheduledFestiveEffect.name}`
+                  : 'No seasonal effect is scheduled for this month.')
+                : `Manually selected: ${selectedFestiveEffect?.name || festiveMode}`}
+            {isAnyEffectActive ? ' · Shake your mobile device for a festive burst!' : ''}
+          </span>
+          {isAnyEffectActive && motionPermissionState === 'prompt' && (
+            <button
+              type="button"
+              onClick={handleRequestMotionPermission}
+              className="btn btn-secondary"
+              style={{ marginTop: '10px', alignSelf: 'flex-start', border: '1px solid var(--border-color)' }}
+            >
+              <Snowflake size={15} style={{ color: 'var(--accent)' }} />
+              <span>Enable Shake Effects (iOS Motion Access)</span>
+            </button>
+          )}
+          {isAnyEffectActive && motionPermissionState === 'denied' && (
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+              Motion access was denied in your browser settings.
+            </span>
+          )}
+        </div>
+
+        <div className="input-group" style={{ marginBottom: 0, marginTop: '16px', opacity: festiveMode === 'off' ? 0.55 : 1 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <label htmlFor="festive-intensity-slider" style={{ marginBottom: 0 }}>Effect Intensity</label>
+            <span style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--accent)' }}>
+              {festiveIntensity}%{festiveIntensity === DEFAULT_FESTIVE_INTENSITY ? ' (Default)' : ''}
+            </span>
+          </div>
+          <input
+            id="festive-intensity-slider"
+            type="range"
+            min={10}
+            max={100}
+            step={5}
+            value={festiveIntensity}
+            disabled={festiveMode === 'off'}
+            onChange={(e) => handleFestiveIntensityChange(e.target.value)}
+            style={{ width: '100%', accentColor: 'var(--accent)', cursor: festiveMode === 'off' ? 'not-allowed' : 'pointer' }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+            <span>Subtle (10%)</span>
+            <span>Default (50%)</span>
+            <span>Intense (100%)</span>
           </div>
         </div>
       </div>

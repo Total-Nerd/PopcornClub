@@ -20,9 +20,19 @@ const WatchHistory = () => {
     initFilters, fetchLogs, fetchShareableUsers, fetchCoViewers, fetchUsers,
     isFilterOpen, toggleFilterOpen,
     mediaIdFilter, tmdbIdFilter, mediaTitle, seasonFilter, episodeFilter,
-    setFilter, page, type, includePartial, debouncedSearch, startDate, endDate, 
+    setFilter, page, type, includePartial, searchQuery, debouncedSearch, startDate, endDate, 
     selectedGenre, limit, selectedUserId, watchedWithFilter
   } = useHistoryStore();
+
+  // Debounce title search query
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (debouncedSearch !== searchQuery) {
+        setFilter('debouncedSearch', searchQuery);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, debouncedSearch, setFilter]);
 
   // Initialization
   useEffect(() => {

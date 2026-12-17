@@ -4,6 +4,7 @@ const prisma = require('../prismaClient');
 const { authenticateToken } = require('../middleware/auth');
 const { fetchTMDB } = require('../utils/tmdb');
 const { enrichMediaItems } = require('../services/mediaService');
+const { resolveWatchRegion, getBulkMovieWatchInfoMap } = require('../utils/watchAvailability');
 
 const router = express.Router();
 router.use(authenticateToken);
@@ -91,16 +92,32 @@ router.get('/discover', async (req, res) => {
       bestRatedPromise
     ]);
 
-    const [enrichedUpcoming, enrichedPopular, enrichedBestRated] = await Promise.all([
+    const [enrichedUpcoming, enrichedPopular, enrichedBestRated, watchRegion] = await Promise.all([
       enrichMediaItems(upcoming, req.user.id),
       enrichMediaItems(popular, req.user.id),
-      enrichMediaItems(bestRated, req.user.id)
+      enrichMediaItems(bestRated, req.user.id),
+      resolveWatchRegion(req.user.id, systemSettings)
     ]);
 
+    const allDiscoverMovieIds = [
+      ...enrichedUpcoming,
+      ...enrichedPopular,
+      ...enrichedBestRated
+    ]
+      .filter(item => item.media_type === 'movie')
+      .map(item => item.id);
+
+    const watchMap = await getBulkMovieWatchInfoMap(allDiscoverMovieIds, apiKey, watchRegion);
+    const attachWatch = (list) => list.map(item => (
+      item.media_type === 'movie'
+        ? { ...item, watchInfo: watchMap.get(item.id) || null }
+        : item
+    ));
+
     res.json({
-      upcoming: enrichedUpcoming,
-      popular: enrichedPopular,
-      bestRated: enrichedBestRated
+      upcoming: attachWatch(enrichedUpcoming),
+      popular: attachWatch(enrichedPopular),
+      bestRated: attachWatch(enrichedBestRated)
     });
 
   } catch (error) {
@@ -156,8 +173,21 @@ router.get('/search', async (req, res) => {
       results = (response.data.results || []).filter(item => item.media_type === 'movie' || item.media_type === 'tv');
     }
     
-    const enrichedResults = await enrichMediaItems(results, req.user.id);
-    res.json(enrichedResults);
+    const [enrichedResults, watchRegion] = await Promise.all([
+      enrichMediaItems(results, req.user.id),
+      resolveWatchRegion(req.user.id, systemSettings)
+    ]);
+
+    const searchMovieIds = enrichedResults
+      .filter(item => item.media_type === 'movie')
+      .map(item => item.id);
+    const watchMap = await getBulkMovieWatchInfoMap(searchMovieIds, apiKey, watchRegion);
+
+    res.json(enrichedResults.map(item => (
+      item.media_type === 'movie'
+        ? { ...item, watchInfo: watchMap.get(item.id) || null }
+        : item
+    )));
   } catch (error) {
     console.error('TMDB Search Error:', error.message);
     res.status(500).json({ error: 'Failed to search TMDB' });

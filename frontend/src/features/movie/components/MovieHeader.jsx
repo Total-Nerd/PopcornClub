@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Edit, Star, Clock, Calendar } from 'lucide-react';
 import { useMovieStore } from '../store/useMovieStore';
 import ReactionPicker from '../../../components/ReactionPicker';
+import MovieWatchBadge from '../../../components/MovieWatchBadge';
 
 const MovieHeader = ({ scrollY, onEditPoster, onEditBackdrop, children }) => {
   const navigate = useNavigate();
@@ -97,6 +98,14 @@ const MovieHeader = ({ scrollY, onEditPoster, onEditBackdrop, children }) => {
                   <Calendar size={16} />
                   <span>{new Date(movieDetails.release_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                 </div>
+              )}
+
+              {movieDetails.watchInfo && (
+                <MovieWatchBadge
+                  watchInfo={movieDetails.watchInfo}
+                  variant="inline-pill"
+                  showAllProviders={true}
+                />
               )}
             </div>
 

@@ -239,7 +239,8 @@ router.post('/login', async (req, res) => {
       avatarPath: user.avatarPath,
       name: user.name,
       email: user.email,
-      showSpoilers: user.showSpoilers
+      showSpoilers: user.showSpoilers,
+      watchRegion: user.watchRegion || null
     }
   });
 });
@@ -282,7 +283,10 @@ router.get('/me', authenticateToken, async (req, res) => {
     tmdbApiKey: systemSettings?.tmdbApiKey || envApiKey || null,
     traktUsername: user.traktUsername,
     traktClientId: user.traktClientId,
-    showSpoilers: user.showSpoilers
+    showSpoilers: user.showSpoilers,
+    watchRegion: user.watchRegion || null,
+    systemWatchRegion: systemSettings?.watchRegion || 'GB',
+    effectiveWatchRegion: user.watchRegion || systemSettings?.watchRegion || 'GB'
   };
 
   if (user.role === 'admin') {

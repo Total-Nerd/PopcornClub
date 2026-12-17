@@ -34,6 +34,7 @@ model User {
   addedListItems      ListItem[] @relation("AddedListItems")
   hiddenItems         HiddenItem[]
   showSpoilers        Boolean    @default(false)
+  watchRegion         String?
   comments            Comment[]
   reactions           Reaction[]
   followers           Follows[]  @relation("UserFollowers")
@@ -57,6 +58,7 @@ model WatchTogetherSession {
 model SystemSettings {
   id                      Int       @id @default(1)
   tmdbApiKey              String?
+  watchRegion             String    @default("GB")
   traktUsername           String?
   traktClientId           String?
   plexGlobalWebhookToken  String?

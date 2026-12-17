@@ -13,6 +13,12 @@ const {
   syncShowWatchHistory, 
   enrichMediaItems 
 } = require('../services/mediaService');
+const {
+  MOVIE_WATCH_ENDPOINT_PARAMS,
+  resolveWatchRegion,
+  getProviderCatalog,
+  extractMovieWatchInfo
+} = require('../utils/watchAvailability');
 
 const router = express.Router();
 
@@ -80,11 +86,14 @@ router.get('/movie/:tmdbId', optionalAuth, async (req, res) => {
       return res.status(400).json({ error: 'TMDB API Key is not configured' });
     }
 
-    const [tmdbData, creditsData, videosData] = await Promise.all([
-      fetchTMDB(`/3/movie/${parsedId}`, systemSettings.tmdbApiKey),
+    const [tmdbData, creditsData, videosData, watchRegion, providerCatalog] = await Promise.all([
+      fetchTMDB(`/3/movie/${parsedId}`, systemSettings.tmdbApiKey, MOVIE_WATCH_ENDPOINT_PARAMS),
       fetchTMDB(`/3/movie/${parsedId}/credits`, systemSettings.tmdbApiKey),
-      fetchTMDB(`/3/movie/${parsedId}/videos`, systemSettings.tmdbApiKey).catch(() => ({ results: [] }))
+      fetchTMDB(`/3/movie/${parsedId}/videos`, systemSettings.tmdbApiKey).catch(() => ({ results: [] })),
+      resolveWatchRegion(req.user ? req.user.id : null, systemSettings),
+      getProviderCatalog(systemSettings.tmdbApiKey)
     ]);
+    const watchInfo = extractMovieWatchInfo(tmdbData, watchRegion, { providerCatalog });
 
     const media = await prisma.media.findFirst({
       where: { tmdbId: parsedId, type: 'movie' },
@@ -108,6 +117,7 @@ router.get('/movie/:tmdbId', optionalAuth, async (req, res) => {
       isCollected,
       isWatched,
       isRequested,
+      watchInfo,
       localId: media?.id
     });
   } catch (error) {

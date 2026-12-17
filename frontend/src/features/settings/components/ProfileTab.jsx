@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { User, LogOut } from 'lucide-react';
+import { User, LogOut, Globe } from 'lucide-react';
 import api from '../../../api';
+import { WATCH_REGIONS, getWatchRegionLabel } from '../../../utils/watchRegions';
+import { useCalendarStore } from '../../calendar/store/useCalendarStore';
 
 const ProfileTab = ({ user, setUser, logout, setIsError, setMessage }) => {
   const [profileName, setProfileName] = useState(user?.name || '');
@@ -10,6 +12,7 @@ const ProfileTab = ({ user, setUser, logout, setIsError, setMessage }) => {
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState(user?.avatarPath || '');
   const [showSpoilers, setShowSpoilers] = useState(user?.showSpoilers || false);
+  const [watchRegion, setWatchRegion] = useState(user?.watchRegion || '');
 
   useEffect(() => {
     if (user) {
@@ -17,6 +20,7 @@ const ProfileTab = ({ user, setUser, logout, setIsError, setMessage }) => {
       setProfileEmail(user.email || '');
       setAvatarPreview(user.avatarPath || '');
       setShowSpoilers(user.showSpoilers || false);
+      setWatchRegion(user.watchRegion || '');
     }
   }, [user]);
 
@@ -49,6 +53,7 @@ const ProfileTab = ({ user, setUser, logout, setIsError, setMessage }) => {
       formData.append('name', profileName);
       formData.append('email', profileEmail);
       formData.append('showSpoilers', showSpoilers);
+      formData.append('watchRegion', watchRegion);
       if (profilePassword) {
         formData.append('password', profilePassword);
       }
@@ -61,7 +66,12 @@ const ProfileTab = ({ user, setUser, logout, setIsError, setMessage }) => {
       });
 
       if (res.data.success) {
+        const regionChanged = (user?.watchRegion || '') !== (res.data.user?.watchRegion || '');
         setUser(res.data.user);
+        if (regionChanged) {
+          sessionStorage.removeItem('search_results');
+          useCalendarStore.getState().invalidateCache();
+        }
         setMessage('Profile updated successfully!');
         setProfilePassword('');
         setProfileConfirmPassword('');
@@ -168,6 +178,33 @@ const ProfileTab = ({ user, setUser, logout, setIsError, setMessage }) => {
             onChange={e => setProfileEmail(e.target.value)}
             placeholder="e.g. you@example.com"
           />
+        </div>
+
+        <div className="input-group">
+          <label htmlFor="profile-watch-region" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Globe size={15} style={{ color: 'var(--accent)' }} />
+            <span>Cinema &amp; Streaming Region</span>
+          </label>
+          <span id="profile-watch-region-hint" style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginBottom: '4px' }}>
+            Controls which country&apos;s theatrical releases and streaming platforms are shown on movies (falls back to US for unannounced upcoming titles).
+          </span>
+          <select
+            id="profile-watch-region"
+            aria-describedby="profile-watch-region-hint"
+            className="input-field"
+            value={watchRegion}
+            onChange={e => setWatchRegion(e.target.value)}
+            style={{ cursor: 'pointer' }}
+          >
+            <option value="">
+              {`Server Default (${getWatchRegionLabel(user?.systemWatchRegion || 'GB')})`}
+            </option>
+            {WATCH_REGIONS.map(r => (
+              <option key={r.code} value={r.code}>
+                {`${r.name} (${r.code})`}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="input-group" style={{ flexDirection: 'row', alignItems: 'center', gap: '12px' }}>

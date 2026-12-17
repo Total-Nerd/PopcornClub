@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Tv, Film, Plus, X, Eye, EyeOff, Layers, Check, Copy } from 'lucide-react';
 import { pad } from '../utils';
+import MovieWatchBadge from '../../../components/MovieWatchBadge';
 
 const SwipeableEventCard = ({ ev, onToggleWatch, onToggleCollect, onOpenDetails, onToggleStackExpand, expandedStacks, isAdmin, showCopyButton, onCopyText, copiedId }) => {
   const navigate = useNavigate();
@@ -370,6 +371,8 @@ const SwipeableEventCard = ({ ev, onToggleWatch, onToggleCollect, onOpenDetails,
                   </>
                 )}
               </div>
+            ) : ev.watchInfo ? (
+              <MovieWatchBadge watchInfo={ev.watchInfo} variant="calendar-card" />
             ) : (
               <div style={{ color: '#c084fc', fontWeight: '500', fontSize: '0.95rem', marginTop: '4px' }}>
                 Movie Release

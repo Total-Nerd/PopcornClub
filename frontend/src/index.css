@@ -672,6 +672,16 @@ button {
   color: var(--text-muted);
 }
 
+/* History Bulk Actions Floating Bar */
+.history-bulk-actions {
+  position: fixed;
+  bottom: calc(24px + var(--plex-widget-clearance, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999;
+  transition: bottom 0.3s ease;
+}
+
 /* Plex Playback Widget Styles */
 .plex-session-widget-container {
   position: fixed;
@@ -1296,6 +1306,14 @@ button {
     width: calc(100% - 24px);
     max-width: 100%;
     border-radius: 16px;
+  }
+
+  .history-bulk-actions {
+    bottom: calc(76px + var(--plex-widget-clearance, 0px));
+    width: calc(100% - 24px);
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   /* Calendar mobile overhauls */
@@ -4139,6 +4157,9 @@ select option {
 .theme-retro .type-toggle-btn,
 .theme-retro .display-options-btn,
 .theme-retro .media-rating-overlay,
+.theme-retro .movie-watch-badge,
+.theme-retro .movie-watch-provider-img,
+.theme-retro .movie-watch-inline-pill,
 .theme-retro .calendar-navigation-controls,
 .theme-retro .settings-sidebar,
 .theme-retro .settings-menu-item {
@@ -4213,4 +4234,217 @@ select option {
     right: 16px !important;
   }
 }
+
+/* ==========================================================================
+   Movie Watch Availability Badges (Cinema vs Streaming Platform Icons)
+   ========================================================================== */
+.media-poster-wrapper {
+  position: relative;
+  display: block;
+}
+
+.media-poster-watch-slot {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+}
+
+.media-top-right-overlays {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.media-top-right-overlays .media-rating-overlay {
+  position: static;
+}
+
+.movie-watch-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.movie-watch-badge.is-streamer {
+  padding: 2px;
+  background: rgba(15, 23, 42, 0.78);
+}
+
+.movie-watch-badge.is-cinema {
+  width: 28px;
+  height: 28px;
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(15, 23, 42, 0.9);
+}
+
+.movie-watch-badge.is-digital {
+  width: 28px;
+  height: 28px;
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.4);
+  background: rgba(15, 23, 42, 0.9);
+}
+
+.movie-watch-provider-img {
+  display: block;
+  border-radius: 5px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.movie-watch-fallback-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: rgba(139, 92, 246, 0.28);
+  color: #e9d5ff;
+  flex-shrink: 0;
+}
+
+.movie-watch-badge-plus {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #f8fafc;
+  padding: 0 3px 0 1px;
+  line-height: 1;
+}
+
+/* Desktop Month Calendar inline icon */
+.movie-watch-calendar-pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.movie-watch-calendar-pill-icon .movie-watch-provider-img {
+  border-radius: 3.5px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.movie-watch-calendar-pill-icon.is-cinema {
+  color: #fbbf24;
+}
+
+.movie-watch-calendar-pill-icon.is-digital {
+  color: #38bdf8;
+}
+
+/* Calendar Week / Popover / Mobile Agenda Event Card row */
+.movie-watch-calendar-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #c084fc;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.movie-watch-calendar-card.is-cinema {
+  color: #fbbf24;
+}
+
+.movie-watch-calendar-card.is-digital {
+  color: #38bdf8;
+}
+
+.movie-watch-logo-stack {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.movie-watch-logo-stack .movie-watch-provider-img {
+  border-radius: 4px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+.movie-watch-calendar-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Inline pill for Search List Table & Movie Details Header */
+.movie-watch-inline-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.movie-watch-inline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 6px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--overlay-subtle, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.movie-watch-inline-pill .movie-watch-provider-img {
+  border-radius: 4px;
+}
+
+.movie-watch-inline-pill.is-cinema {
+  color: #d97706;
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.32);
+}
+
+:root:not(.theme-light) .movie-watch-inline-pill.is-cinema {
+  color: #fbbf24;
+}
+
+.movie-watch-inline-pill.is-digital {
+  color: #0284c7;
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+:root:not(.theme-light) .movie-watch-inline-pill.is-digital {
+  color: #38bdf8;
+}
+
+:root.theme-light .movie-watch-calendar-card.is-cinema,
+:root.theme-light .movie-watch-calendar-pill-icon.is-cinema {
+  color: #b45309;
+}
+
+:root.theme-light .movie-watch-calendar-card.is-digital,
+:root.theme-light .movie-watch-calendar-pill-icon.is-digital {
+  color: #0369a1;
+}
+
+.movie-watch-extra-count {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
 

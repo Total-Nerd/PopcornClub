@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Tv, Film, Layers, Check, Copy } from 'lucide-react';
 import { pad } from '../utils';
+import MovieWatchBadge from '../../../components/MovieWatchBadge';
 
 const DesktopEventCard = ({ ev, onToggleWatch, onToggleCollect, onOpenDetails, onToggleStackExpand, expandedStacks, isAdmin, showCopyButton, onCopyText, copiedId }) => {
   const isWatched = ev.isWatched;
@@ -181,6 +182,8 @@ const DesktopEventCard = ({ ev, onToggleWatch, onToggleCollect, onOpenDetails, o
                 </>
               )}
             </div>
+          ) : ev.watchInfo ? (
+            <MovieWatchBadge watchInfo={ev.watchInfo} variant="calendar-card" />
           ) : (
             <div style={{ color: '#c084fc', fontWeight: '500', fontSize: '0.95rem', marginTop: '2px' }}>
               Movie Release

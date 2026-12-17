@@ -1,15 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { 
   HardDrive, Play, FolderPlus, Folder, Key, 
-  Search, Trash2, FolderOpen, X, RefreshCw, ChevronRight, Check, Sparkles
+  Search, Trash2, FolderOpen, X, RefreshCw, ChevronRight, Check, Sparkles,
+  Globe, AlertCircle, CheckCircle2
 } from 'lucide-react';
 import { useModal } from '../../../context/ModalContext';
+import { AuthContext } from '../../../context/AuthContext';
 import api from '../../../api';
+import { WATCH_REGIONS } from '../../../utils/watchRegions';
+import { useCalendarStore } from '../../calendar/store/useCalendarStore';
 
 const SystemTab = ({ user }) => {
   const { showConfirm } = useModal();
+  const { setUser } = useContext(AuthContext);
   
   const [tmdbApiKey, setTmdbApiKey] = useState(user?.tmdbApiKey || '');
+  const [watchRegion, setWatchRegion] = useState(user?.systemWatchRegion || 'GB');
   const [folders, setFolders] = useState([]);
   const [folderPath, setFolderPath] = useState('');
   const [folderType, setFolderType] = useState('movie');
@@ -53,6 +59,9 @@ const SystemTab = ({ user }) => {
         const res = await api.get('/settings/system');
         if (res.data.tmdbApiKey) {
           setTmdbApiKey(res.data.tmdbApiKey);
+        }
+        if (res.data.watchRegion) {
+          setWatchRegion(res.data.watchRegion);
         }
         setIsFromEnv(!!res.data.isFromEnv);
       } catch (err) {
@@ -103,8 +112,18 @@ const SystemTab = ({ user }) => {
     setIsError(false);
     setMessage('');
     try {
-      const res = await api.put('/settings/system', { tmdbApiKey });
+      const res = await api.put('/settings/system', { tmdbApiKey, watchRegion });
       if (res.data.success) {
+        const nextSysRegion = res.data.watchRegion || watchRegion || 'GB';
+        if (setUser) {
+          setUser(prev => prev ? {
+            ...prev,
+            systemWatchRegion: nextSysRegion,
+            effectiveWatchRegion: prev.watchRegion || nextSysRegion
+          } : prev);
+        }
+        sessionStorage.removeItem('search_results');
+        useCalendarStore.getState().invalidateCache();
         setMessage('Global system settings saved successfully!');
         setTimeout(() => setMessage(''), 3000);
       }
@@ -257,8 +276,12 @@ const SystemTab = ({ user }) => {
           </p>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'flex-end' }}>
-            <div className="input-group" style={{ flex: '1 1 200px', marginBottom: 0 }}>
+            <div className="input-group" style={{ flex: '2 1 240px', marginBottom: 0 }}>
+              <label htmlFor="system-tmdb-api-key" style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '6px' }}>
+                TMDB v3 API Key
+              </label>
               <input
+                id="system-tmdb-api-key"
                 type="text"
                 className="input-field"
                 value={tmdbApiKey}
@@ -267,8 +290,27 @@ const SystemTab = ({ user }) => {
                 style={{ fontSize: '0.85rem', padding: '10px 14px' }}
               />
             </div>
+            <div className="input-group" style={{ flex: '1 1 200px', marginBottom: 0 }}>
+              <label htmlFor="system-watch-region" style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <Globe size={13} style={{ color: 'var(--accent)' }} />
+                <span>Default Watch Region</span>
+              </label>
+              <select
+                id="system-watch-region"
+                className="input-field"
+                value={watchRegion}
+                onChange={e => setWatchRegion(e.target.value)}
+                style={{ fontSize: '0.85rem', padding: '10px 14px', cursor: 'pointer', height: '42px' }}
+              >
+                {WATCH_REGIONS.map(r => (
+                  <option key={r.code} value={r.code}>
+                    {`${r.name} (${r.code})`}
+                  </option>
+                ))}
+              </select>
+            </div>
             <button type="submit" className="btn btn-primary" style={{ padding: '10px 20px', fontSize: '0.85rem', height: '42px' }}>
-              Save API Key
+              Save Settings
             </button>
           </div>
           {message && (

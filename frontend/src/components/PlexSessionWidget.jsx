@@ -10,6 +10,7 @@ const PlexSessionWidget = () => {
   const [isDismissed, setIsDismissed] = useState(false);
   
   const lastRatingKey = useRef(null);
+  const containerRef = useRef(null);
 
   // Helper: Format milliseconds into standard time strings (MM:SS or HH:MM:SS)
   const formatTime = (ms) => {
@@ -140,6 +141,34 @@ const PlexSessionWidget = () => {
     return () => clearInterval(interval);
   }, [session]);
 
+  // Expose widget clearance height via CSS variable so floating bars (e.g. bulk actions) sit above it
+  useEffect(() => {
+    const rootStyle = document.documentElement.style;
+    const isVisible = Boolean(user && session && !isDismissed);
+
+    if (!isVisible || !containerRef.current) {
+      rootStyle.setProperty('--plex-widget-clearance', '0px');
+      return;
+    }
+
+    const updateClearance = () => {
+      if (containerRef.current) {
+        rootStyle.setProperty('--plex-widget-clearance', `${containerRef.current.offsetHeight + 12}px`);
+      }
+    };
+
+    updateClearance();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateClearance) : null;
+    if (observer) {
+      observer.observe(containerRef.current);
+    }
+
+    return () => {
+      if (observer) observer.disconnect();
+      rootStyle.setProperty('--plex-widget-clearance', '0px');
+    };
+  }, [user, session, isDismissed]);
+
   const handleCancelManualWatch = async (e) => {
     e.stopPropagation();
     try {
@@ -167,7 +196,7 @@ const PlexSessionWidget = () => {
   };
 
   return (
-    <div className={`plex-session-widget-container ${session.isPlaying ? 'is-playing' : 'is-paused'}`}>
+    <div ref={containerRef} className={`plex-session-widget-container ${session.isPlaying ? 'is-playing' : 'is-paused'}`}>
       <div className="plex-session-card">
         
         {/* Left Side: Media Poster Art (Clickable Link to details card) */}

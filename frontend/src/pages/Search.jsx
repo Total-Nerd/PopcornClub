@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useContext } from 'react';
 import { useNavigate, useSearchParams, useNavigationType, Link } from 'react-router-dom';
 import { Search as SearchIcon, Plus, Eye, Check, EyeOff, Sliders, LayoutGrid, List as ListIcon, Clock, X } from 'lucide-react';
 import api from '../api';
+import { AuthContext } from '../context/AuthContext';
 import { useModal } from '../context/ModalContext';
 import LazyImage from '../components/LazyImage';
 import MobileBottomSheet from '../components/MobileBottomSheet';
 import RequestButton from '../components/RequestButton';
+import MovieWatchBadge from '../components/MovieWatchBadge';
 
 const getContentWidth = (windowWidth) => {
   if (windowWidth > 768) {
@@ -56,6 +58,7 @@ const getDefaultCols = (aspectRatio) => {
 
 const Search = () => {
   const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
   const { showAlert } = useModal();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigationType = useNavigationType();
@@ -442,7 +445,7 @@ const Search = () => {
       setResults([]);
       fetchDiscoverData(typeVal, includeForeign);
     }
-  }, [urlQuery, searchParams, includeForeign]);
+  }, [urlQuery, searchParams, includeForeign, user?.effectiveWatchRegion]);
 
   const fetchSearchResults = async (searchVal, typeVal) => {
     setLoading(true);
@@ -733,14 +736,22 @@ const Search = () => {
                       </div>
                       <div>
                         <div style={{ fontWeight: '600', color: 'var(--text-main)', fontSize: '0.95rem' }}>{item.title || item.name}</div>
-                        <div className="mobile-only-meta" style={{ display: 'none' }}>
-                          {item.media_type === 'movie' ? 'Movie' : 'TV Show'} • {(item.release_date || item.first_air_date || '').substring(0, 4)}
+                        <div className="mobile-only-meta" style={{ display: 'none', alignItems: 'center', gap: '6px' }}>
+                          <span>{item.media_type === 'movie' ? 'Movie' : 'TV Show'} • {(item.release_date || item.first_air_date || '').substring(0, 4)}</span>
+                          {item.media_type === 'movie' && item.watchInfo && (
+                            <MovieWatchBadge watchInfo={item.watchInfo} variant="calendar-pill" />
+                          )}
                         </div>
                       </div>
                     </Link>
                   </td>
                 <td style={{ padding: '12px 8px', color: 'var(--text-main)', fontSize: '0.9rem' }}>
-                  {item.media_type === 'movie' ? 'Movie' : 'TV Show'}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span>{item.media_type === 'movie' ? 'Movie' : 'TV Show'}</span>
+                    {item.media_type === 'movie' && item.watchInfo && (
+                      <MovieWatchBadge watchInfo={item.watchInfo} variant="inline-pill" />
+                    )}
+                  </div>
                 </td>
                 <td style={{ padding: '12px 8px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
                   {(item.release_date || item.first_air_date || '').substring(0, 4) || 'N/A'}
@@ -894,19 +905,26 @@ const Search = () => {
           flex: classNamePrefix === 'discover-item' ? `0 0 ${gridSize}px` : undefined
         }}
       >
-        {imageUrl ? (
-          <Link to={targetUrl} style={{ display: 'block', textDecoration: 'none' }}>
-            <LazyImage
-              src={imageUrl}
-              alt={item.title || item.name}
-              style={{ cursor: 'pointer', aspectRatio: isLandscape ? '16/9' : '2/3', objectFit: 'cover' }}
-            />
-          </Link>
-        ) : (
-          <Link to={targetUrl} style={{ width: '100%', aspectRatio: isLandscape ? '16/9' : '2/3', background: '#1e293b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: '600', textDecoration: 'none' }}>
-            {isLandscape ? 'No artwork' : 'No Poster'}
-          </Link>
-        )}
+        <div className="media-poster-wrapper">
+          {imageUrl ? (
+            <Link to={targetUrl} style={{ display: 'block', textDecoration: 'none' }}>
+              <LazyImage
+                src={imageUrl}
+                alt={item.title || item.name}
+                style={{ cursor: 'pointer', aspectRatio: isLandscape ? '16/9' : '2/3', objectFit: 'cover' }}
+              />
+            </Link>
+          ) : (
+            <Link to={targetUrl} style={{ width: '100%', aspectRatio: isLandscape ? '16/9' : '2/3', background: '#1e293b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: '600', textDecoration: 'none' }}>
+              {isLandscape ? 'No artwork' : 'No Poster'}
+            </Link>
+          )}
+          {!isLandscape && item.media_type === 'movie' && item.watchInfo && (
+            <div className="media-poster-watch-slot">
+              <MovieWatchBadge watchInfo={item.watchInfo} variant="card-overlay" />
+            </div>
+          )}
+        </div>
 
         {/* Overlapping status pills on card image - moved to top left */}
         <div className="media-status-pills-left">
@@ -954,11 +972,18 @@ const Search = () => {
           )}
         </div>
 
-        {/* Rating Overlay on top right */}
-        {item.vote_average > 0 && (
-          <div className="media-rating-overlay">
-            <span>★</span>
-            <span>{item.vote_average.toFixed(1)}</span>
+        {/* Rating (& Landscape Watch Icon) Overlay on top right */}
+        {(item.vote_average > 0 || (isLandscape && item.media_type === 'movie' && item.watchInfo)) && (
+          <div className="media-top-right-overlays">
+            {isLandscape && item.media_type === 'movie' && item.watchInfo && (
+              <MovieWatchBadge watchInfo={item.watchInfo} variant="card-overlay" />
+            )}
+            {item.vote_average > 0 && (
+              <div className="media-rating-overlay">
+                <span>★</span>
+                <span>{item.vote_average.toFixed(1)}</span>
+              </div>
+            )}
           </div>
         )}
 

@@ -59,6 +59,10 @@ export const useCalendarStore = create((set, get) => ({
     localStorage.setItem('calendar_show_copy_button', val);
     set({ showCopyButton: val });
   },
+  invalidateCache: () => {
+    fetchedRangeTimestamps.clear();
+    set({ eventsById: {}, events: [] });
+  },
 
   // Navigation
   navigateDate: (direction) => {
